@@ -2,7 +2,7 @@ package com.example.cloud_storage
 
 import android.os.Bundle
 import android.util.Log
-import android.widget.ArrayAdapter
+import android.widget.SimpleAdapter
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -15,8 +15,9 @@ import com.google.firebase.firestore.firestore
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
-    var dataProvinsi = ArrayList<dtProvinsi>()
-    lateinit var lvAdapter: ArrayAdapter<dtProvinsi>
+    var dataProvinsi: MutableList> = ArrayList()
+    lateinit var lvAdapter: SimpleAdapter
+
     val db = Firebase.firestore
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -31,13 +32,16 @@ class MainActivity : AppCompatActivity() {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             insets
         }
-
-        lvAdapter = ArrayAdapter<dtProvinsi>(
+        lvAdapter = SimpleAdapter(
             this,
-            android.R.layout.simple_list_item_1,
-            dataProvinsi
+            dataProvinsi,
+            android.R.layout.simple_list_item_2,
+            arrayOf("Pro", "Ibu"),
+            intArrayOf(android.R.id.text1, android.R.id.text2)
         )
         binding.lvData.adapter = lvAdapter
+        readData(db)
+
         binding.btSimpan.setOnClickListener {
             val provinsi = binding.etProvinsi.text.toString()
             val ibukota = binding.etIbukota.text.toString()
@@ -53,6 +57,23 @@ class MainActivity : AppCompatActivity() {
                 binding.etProvinsi.setText("")
                 binding.etIbukota.setText("")
                 Log.d("Firebase", "${dataBaru.provinsi} Berhasil ditambahkan")
+                readData(db)
+            }
+            .addOnFailureListener {
+                Log.d("Firebase", it.message.toString())
+            }
+    }
+    fun readData(db: FirebaseFirestore) {
+        db.collection("tbProvinsi").get()
+            .addOnSuccessListener { result ->
+                dataProvinsi.clear()
+                for (item in result) {
+                    val dt: MutableMap<String, String> = HashMap(2)
+                    dt["Pro"] = item.data["provinsi"].toString()
+                    dt["Ibu"] = item.data["ibukota"].toString()
+                    dataProvinsi.add(dt)
+                }
+                lvAdapter.notifyDataSetChanged()
             }
             .addOnFailureListener {
                 Log.d("Firebase", it.message.toString())
