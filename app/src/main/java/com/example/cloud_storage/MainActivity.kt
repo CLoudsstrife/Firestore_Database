@@ -15,6 +15,7 @@ import com.google.firebase.firestore.firestore
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
+
     var dataProvinsi: MutableList> = ArrayList()
     lateinit var lvAdapter: SimpleAdapter
 
@@ -32,6 +33,7 @@ class MainActivity : AppCompatActivity() {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             insets
         }
+
         lvAdapter = SimpleAdapter(
             this,
             dataProvinsi,
@@ -40,6 +42,7 @@ class MainActivity : AppCompatActivity() {
             intArrayOf(android.R.id.text1, android.R.id.text2)
         )
         binding.lvData.adapter = lvAdapter
+
         readData(db)
 
         binding.btSimpan.setOnClickListener {
@@ -47,12 +50,28 @@ class MainActivity : AppCompatActivity() {
             val ibukota = binding.etIbukota.text.toString()
             tambahData(db, provinsi, ibukota)
         }
+        binding.lvData.setOnItemLongClickListener { parent, view, position, id ->
+            val namaProvinsi = dataProvinsi[position]["Pro"]
+            if (namaProvinsi != null) {
+                db.collection("tbProvinsi")
+                    .document(namaProvinsi)
+                    .delete()
+                    .addOnSuccessListener {
+                        Log.d("Firebase", "$namaProvinsi Berhasil dihapus")
+                        readData(db)
+                    }
+                    .addOnFailureListener {
+                        Log.w("Firebase", it.message.toString())
+                    }
+            }
+            true
+        }
     }
-
     fun tambahData(db: FirebaseFirestore, provinsi: String, ibukota: String) {
         val dataBaru = dtProvinsi(provinsi, ibukota)
         db.collection("tbProvinsi")
-            .add(dataBaru)
+            .document(dataBaru.provinsi)
+            .set(dataBaru)
             .addOnSuccessListener {
                 binding.etProvinsi.setText("")
                 binding.etIbukota.setText("")
@@ -63,6 +82,7 @@ class MainActivity : AppCompatActivity() {
                 Log.d("Firebase", it.message.toString())
             }
     }
+
     fun readData(db: FirebaseFirestore) {
         db.collection("tbProvinsi").get()
             .addOnSuccessListener { result ->
