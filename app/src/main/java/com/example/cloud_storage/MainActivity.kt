@@ -16,7 +16,8 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
 
-    var dataProvinsi: MutableList> = ArrayList()
+    var dataProvinsi: MutableList<HashMap<String, String>> = ArrayList()
+
     lateinit var lvAdapter: SimpleAdapter
 
     val db = Firebase.firestore
